@@ -2,6 +2,8 @@
 #include <stdlib.h>
 #include <stdarg.h>
 
+/* This enum is used to know what type
+ * of operation a computation Node represents */
 enum OperationType {
 	OP_NONE,
 	OP_ADD,
@@ -10,6 +12,10 @@ enum OperationType {
 	OP_RELU
 };
 
+/* This struct represents a node of a
+ * computational graph. It contains the
+ * local topology of the node and some useful
+ * values.*/
 struct Node {
 	size_t num_inputs;
 	struct Node **inputs;
@@ -21,6 +27,8 @@ struct Node {
 	bool visited;
 };
 
+/* These functions are used to initialize 
+ * computation nodes and update the topology.*/
 void init_par(struct Node *node, double value) {
 	node->grad = 0.0;
 	node->visited = 0;
@@ -101,8 +109,6 @@ void init_mul2(struct Node *node, struct Node *first_par, struct Node *second_pa
 	node->op_type = OP_MUL2;
 }
 
-
-
 void init_relu(struct Node *node, struct Node *par) {
 	node->grad = 0.0;
 	node->visited = 0;
@@ -121,6 +127,9 @@ void init_relu(struct Node *node, struct Node *par) {
 	node->op_type = OP_RELU;
 }
 
+/* This function takes a node and it calculates its
+ * gradient based on the outputs it finds, via a
+ * DFS exploration. It uses node->visited and modifies it.*/
 void compute_gradient(struct Node *node) {
 	if(node->visited) return;
 	node->visited = 1;
@@ -163,6 +172,9 @@ void compute_gradient(struct Node *node) {
 	}
 }
 
+/* This function calculates the value of a node, by 
+ * DFS exploration of the computation graph. It saves each
+ * value it calculates. It uses node->visited and modifies it.*/
 double calculate(struct Node *node) {
 	if(node->visited) return node->value;
 	switch(node->op_type) {
@@ -192,6 +204,8 @@ double calculate(struct Node *node) {
 	return node->value;
 }
 
+/* A one parameter linear regression model trying
+ * to predict the values of a line. */
 int main(void) {
 	struct Node x, weight, bias, mul, predict, actual, diff, loss;
 	init_par(&x, 0.0);
