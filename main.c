@@ -2,6 +2,29 @@
 #include <stdlib.h>
 #include <stdarg.h>
 
+struct Matrix {
+	double *cells;
+	size_t rows;
+	size_t cols;
+};
+
+double *get_cell(struct Matrix *m, size_t row, size_t col) {
+	if(row > m->rows || col > m->cols) return NULL;
+	return &(m->cells[m->cols * row + col]);
+}
+
+void mul(struct Matrix* first, struct Matrix* second, struct Matrix* result) {
+	for(size_t i = 0; i < result->rows; i++) {
+		for(size_t j = 0; j < result->cols; j++) {
+			double *cell = get_cell(result, i, j);
+			*cell = 0.0;
+			for(size_t k = 0; k < first->cols; k++) {
+				*cell += *(get_cell(first, i, k)) * *(get_cell(second, k, j));
+			}
+		}
+	}
+}
+
 /* This enum is used to know what type
  * of operation a computation Node represents */
 enum OperationType {
