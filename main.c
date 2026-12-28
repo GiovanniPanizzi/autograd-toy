@@ -64,6 +64,10 @@ void init_add(struct Node *node, size_t count, ...) {
 }
 
 void init_diff(struct Node *node, struct Node *first_par, struct Node *second_par) {
+	if(first_par == second_par) {
+		printf("You can't subtract x from x.\n");
+		return;
+	}
 	node->grad = 0.0;
 	node->visited = 0;
 	node->num_forward_nodes = 0;
