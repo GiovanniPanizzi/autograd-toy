@@ -131,6 +131,15 @@ void init_relu(struct Node *node, struct Node *par) {
 	node->op_type = OP_RELU;
 }
 
+/* function used to free node memory */
+void free_node(struct Node *node) {
+	if(node == NULL) return;
+	node->num_inputs = 0;
+	if(node->inputs != NULL) free(node->inputs);
+	node->num_forward_nodes = 0;
+	if(node->forward_nodes != NULL) free(node->forward_nodes);
+}
+
 /* This function takes a node and it calculates its
  * gradient based on the outputs it finds, via a
  * DFS exploration. It uses node->visited and modifies it.*/
@@ -204,7 +213,7 @@ double calculate(struct Node *node) {
 			break;	
 		}
 	}
-	node->visited = true;
+	node->visited = 1;
 	return node->value;
 }
 
@@ -232,7 +241,8 @@ int main(void) {
 		compute_gradient(&bias);
 		weight.value -= weight.grad * 0.001;
 		bias.value -= bias.grad * 0.01;
-		if(i % 1000) printf("weight: %lf, bias: %lf\n", weight.value, bias.value); 
+		if(i % 1000 == 0) printf("weight: %lf, bias: %lf\n", weight.value, bias.value); 
 	}
+	free_node(&x); free_node(&weight); free_node(&bias); free_node(&mul); free_node(&predict); free_node(&actual); free_node(&diff); free_node(&loss);
 	return 0;
 }
