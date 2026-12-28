@@ -47,13 +47,8 @@ void init_add(struct Node *node, size_t count, ...) {
 		node->inputs[i] = va_arg(args, struct Node*);
 		struct Node *par = node->inputs[i];
 		par->num_forward_nodes++;
-		if(par->num_forward_nodes == 1) {
-			par->forward_nodes = malloc(sizeof(struct Node*));
-			par->forward_nodes[0] = node;
-		} else {
-			par->forward_nodes = realloc(par->forward_nodes, par->num_forward_nodes * sizeof(struct Node*));
-			par->forward_nodes[par->num_forward_nodes - 1] = node;
-		}
+		par->forward_nodes = realloc(par->forward_nodes, par->num_forward_nodes * sizeof(struct Node*));
+		par->forward_nodes[par->num_forward_nodes - 1] = node;
 	}
 	va_end(args);
 	node->value = 0.0;
@@ -72,22 +67,12 @@ void init_diff(struct Node *node, struct Node *first_par, struct Node *second_pa
 	node->inputs[1] = second_par;
 
 	first_par->num_forward_nodes++;
-	if(first_par->num_forward_nodes == 1) {
-		first_par->forward_nodes = malloc(sizeof(struct Node*));
-		first_par->forward_nodes[0] = node;
-	} else {
-		first_par->forward_nodes = realloc(first_par->forward_nodes, first_par->num_forward_nodes * sizeof(struct Node*));
-		first_par->forward_nodes[first_par->num_forward_nodes - 1] = node;
-	}
+	first_par->forward_nodes = realloc(first_par->forward_nodes, first_par->num_forward_nodes * sizeof(struct Node*));
+	first_par->forward_nodes[first_par->num_forward_nodes - 1] = node;
 	
 	second_par->num_forward_nodes++;
-	if(second_par->num_forward_nodes == 1) {
-		second_par->forward_nodes = malloc(sizeof(struct Node*));
-		second_par->forward_nodes[0] = node;
-	} else {
-		second_par->forward_nodes = realloc(second_par->forward_nodes, second_par->num_forward_nodes * sizeof(struct Node*));
-		second_par->forward_nodes[second_par->num_forward_nodes - 1] = node;
-	}
+	second_par->forward_nodes = realloc(second_par->forward_nodes, second_par->num_forward_nodes * sizeof(struct Node*));
+	second_par->forward_nodes[second_par->num_forward_nodes - 1] = node;
 
 	node->value = 0.0;
 	node->op_type = OP_SUBTRACT;
@@ -105,22 +90,12 @@ void init_mul2(struct Node *node, struct Node *first_par, struct Node *second_pa
 	node->inputs[1] = second_par;
 
 	first_par->num_forward_nodes++;
-	if(first_par->num_forward_nodes == 1) {
-		first_par->forward_nodes = malloc(sizeof(struct Node*));
-		first_par->forward_nodes[0] = node;
-	} else {
-		first_par->forward_nodes = realloc(first_par->forward_nodes, first_par->num_forward_nodes * sizeof(struct Node*));
-		first_par->forward_nodes[first_par->num_forward_nodes - 1] = node;
-	}
+	first_par->forward_nodes = realloc(first_par->forward_nodes, first_par->num_forward_nodes * sizeof(struct Node*));
+	first_par->forward_nodes[first_par->num_forward_nodes - 1] = node;
 	
 	second_par->num_forward_nodes++;
-	if(second_par->num_forward_nodes == 1) {
-		second_par->forward_nodes = malloc(sizeof(struct Node*));
-		second_par->forward_nodes[0] = node;
-	} else {
-		second_par->forward_nodes = realloc(second_par->forward_nodes, second_par->num_forward_nodes * sizeof(struct Node*));
-		second_par->forward_nodes[second_par->num_forward_nodes - 1] = node;
-	}
+	second_par->forward_nodes = realloc(second_par->forward_nodes, second_par->num_forward_nodes * sizeof(struct Node*));
+	second_par->forward_nodes[second_par->num_forward_nodes - 1] = node;
 
 	node->value = 0.0;
 	node->op_type = OP_MUL2;
@@ -139,13 +114,8 @@ void init_relu(struct Node *node, struct Node *par) {
 	node->inputs[0] = par;
 
 	par->num_forward_nodes++;
-	if(par->num_forward_nodes == 1) {
-		par->forward_nodes = malloc(sizeof(struct Node*));
-		par->forward_nodes[0] = node;
-	} else {
-		par->forward_nodes = realloc(par->forward_nodes, par->num_forward_nodes * sizeof(struct Node*));
-		par->forward_nodes[par->num_forward_nodes - 1] = node;
-	}
+	par->forward_nodes = realloc(par->forward_nodes, par->num_forward_nodes * sizeof(struct Node*));
+	par->forward_nodes[par->num_forward_nodes - 1] = node;
 	
 	node->value = 0.0;
 	node->op_type = OP_RELU;
