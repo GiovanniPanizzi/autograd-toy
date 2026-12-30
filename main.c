@@ -192,7 +192,6 @@ void compute_gradient(struct Node *node) {
 	if(node->visited) return;
 	node->visited = 1;
 	if(!node->num_forward_nodes) {
-		node->grad = 1.0;
 		return;
 	}
 	for(size_t i = 0; i < node->num_forward_nodes; i++) {
@@ -300,11 +299,14 @@ int main(void) {
 	for(size_t i = 1; i < NUM_LAYERS; i++) {
 		size_t curr_start = neurons_index;
 		for(size_t j = 0; j < SHAPE[i]; j++) {
+			// init weights and muls
 			for(size_t k = 0; k < SHAPE[i - 1]; k++) {
 				init_par(&weights[weights_index++], ((double)rand() / RAND_MAX) * 2.0 - 1.0);
 				init_mul2(&muls[muls_index++], &neurons[prev_start + k], &weights[weights_index - 1]);
 			}
+			// init biases
 			init_par(&biases[biases_index++], 0.0);
+			// init sum
 			struct Node *args[SHAPE[i - 1] + 1];
 			for(size_t k = 0; k < SHAPE[i - 1]; k++) {
 				args[k] = &muls[muls_index - SHAPE[i - 1] + k];
@@ -312,6 +314,7 @@ int main(void) {
 			args[SHAPE[i - 1]] = &biases[biases_index - 1];
 			if(i < (NUM_LAYERS - 1)) {
 				init_sum_from_array(&sums[sums_index++], SHAPE[i - 1] + 1, args);
+				// next layer
 				init_relu(&neurons[neurons_index++], &sums[sums_index - 1]);
 			} else {
 				// last layer is kept linear
@@ -330,11 +333,14 @@ int main(void) {
 	init_mul2(&loss, &diff, &diff);
 
 	// training
-	for(size_t i = 0; i < 100000; i++) {
+	for(size_t i = 0; i < 10000; i++) {
+		// the function we want the nn to learn
 		double x_1 = ((double)rand() / RAND_MAX) * 4.0 - 2.0;	
 		double x_2 = ((double)rand() / RAND_MAX) * 4.0 - 2.0;	
 		double x_3 = ((double)rand() / RAND_MAX) * 4.0 - 2.0;
-		double y = x_1 * x_2 + x_3 - 0.234;
+		double y = x_1 * x_2 + x_3 - x_1 * x_3 / 1.823 - 0.234;
+
+		// change visited and grad to 0
 		for(size_t j = 0; j < num_neurons; j++) {
 			neurons[j].visited = 0;
 			neurons[j].grad = 0.0;	
@@ -355,45 +361,47 @@ int main(void) {
 			sums[j].visited = 0;
 			sums[j].grad = 0.0;	
 		}
+
 		actual.visited = 0; actual.grad = 0.0;
 		diff.visited = 0; diff.grad = 0.0;
 		loss.visited = 0; loss.grad = 0.0;
 		
+		// calculate the loss
 		actual.value = y;
 		neurons[0].value = x_1;
 		neurons[1].value = x_2;
 		neurons[2].value = x_3;
 		calculate(&loss);
+		
+		// change visited to 0
 		for(size_t j = 0; j < num_neurons; j++) {
 			neurons[j].visited = 0;
-			neurons[j].grad = 0.0;	
 		}
 		for(size_t j = 0; j < num_weights; j++) {
 			weights[j].visited = 0;
-			weights[j].grad = 0.0;	
 		}
 		for(size_t j = 0; j < num_biases; j++) {
 			biases[j].visited = 0;
-			biases[j].grad = 0.0;	
 		}
 		for(size_t j = 0; j < num_muls; j++) {
 			muls[j].visited = 0;
-			muls[j].grad = 0.0;	
 		}
 		for(size_t j = 0; j < num_sums; j++) {
 			sums[j].visited = 0;
-			sums[j].grad = 0.0;	
 		}
 		actual.visited = 0; actual.grad = 0.0;
 		diff.visited = 0; diff.grad = 0.0;
 		loss.visited = 0; loss.grad = 0.0;
+
 		// compute gradients
+		loss.grad = 1.0;
 		for(size_t j = 0; j < num_weights; j++) {
 			compute_gradient(&weights[j]);
 		}
 		for(size_t j = 0; j < num_biases; j++) {
 			compute_gradient(&biases[j]);
 		}
+
 		// update parameters
 		for(size_t j = 0; j < num_weights; j++) {
 			weights[j].value -= weights[j].grad * 0.001;
@@ -401,7 +409,7 @@ int main(void) {
 		for(size_t j = 0; j < num_biases; j++) {
 			biases[j].value -= biases[j].grad * 0.001;
 		}
-		if(i % 1000 == 0) printf("loss: %lf\n", loss.value);
+		if(i % 100 == 0) printf("loss: %lf\n", loss.value);
 	}
 
 	// free memory
