@@ -1,6 +1,6 @@
 #include <stdio.h>
 #define AUTOGRAD_TOY_IMPLEMENTATION
-#include "autogradtoy.h"
+#include "../autogradtoy.h"
 int main(void) {
 	srand(time(NULL));
 	size_t NUM_LAYERS = 4;

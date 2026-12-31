@@ -5,6 +5,7 @@
 #include <stdarg.h>
 #include <time.h>
 #include <stdbool.h>
+#include <math.h>
 
 /* --------------- DEFINITIONS --------------- */
 struct Matrix {
@@ -22,9 +23,11 @@ void mul(struct Matrix* first, struct Matrix* second, struct Matrix* result);
 enum OperationType {
 	OP_NONE,
 	OP_SUM, 
-	OP_SUBTRACT, 
+	OP_DIFF, 
 	OP_MUL2, 
-	OP_RELU 
+	OP_RELU,
+	OP_EXP,
+	OP_POW_CONST
 }; 
 
 /* This struct represents a node of a
@@ -36,6 +39,7 @@ struct Node {
 	struct Node **inputs;
 	size_t num_forward_nodes;
 	struct Node **forward_nodes;
+	double constant;
 	double value;
 	double grad;
 	enum OperationType op_type;
@@ -50,6 +54,8 @@ void init_sum_from_array(struct Node *node, size_t count, struct Node **args);
 void init_diff(struct Node *node, struct Node *first_par, struct Node *second_par);
 void init_mul2(struct Node *node, struct Node *first_par, struct Node *second_par);
 void init_relu(struct Node *node, struct Node *par);
+void init_exp(struct Node *node, struct Node *par);
+void init_pow_const(struct Node *node, double constant, struct Node *par);
 
 /* function used to free node memory */
 void free_node(struct Node *node);
@@ -141,10 +147,6 @@ void init_sum_from_array(struct Node *node, size_t count, struct Node **args) {
 }
 
 void init_diff(struct Node *node, struct Node *first_par, struct Node *second_par) {
-	if(first_par == second_par) {
-		printf("You can't subtract x from x.\n");
-		return;
-	}
 	node->grad = 0.0;
 	node->visited = 0;
 	node->num_forward_nodes = 0;
@@ -164,7 +166,7 @@ void init_diff(struct Node *node, struct Node *first_par, struct Node *second_pa
 	second_par->forward_nodes[second_par->num_forward_nodes - 1] = node;
 
 	node->value = 0.0;
-	node->op_type = OP_SUBTRACT;
+	node->op_type = OP_DIFF;
 }
 
 void init_mul2(struct Node *node, struct Node *first_par, struct Node *second_par) {
@@ -208,6 +210,44 @@ void init_relu(struct Node *node, struct Node *par) {
 	node->op_type = OP_RELU;
 }
 
+void init_exp(struct Node *node, struct Node *par) {
+	node->grad = 0.0;
+	node->visited = 0;
+	node->num_forward_nodes = 0;
+	node->forward_nodes = NULL;
+
+	node->num_inputs = 1;
+	node->inputs = malloc(1 * sizeof(struct Node*));
+	node->inputs[0] = par;
+
+	par->num_forward_nodes++;
+	par->forward_nodes = realloc(par->forward_nodes, par->num_forward_nodes * sizeof(struct Node*));
+	par->forward_nodes[par->num_forward_nodes - 1] = node;
+	
+	node->value = 0.0;
+	node->op_type = OP_EXP;
+}
+
+void init_pow_const(struct Node *node, double constant, struct Node *par) {
+	node->grad = 0.0;
+	node->visited = 0;
+	node->num_forward_nodes = 0;
+	node->forward_nodes = NULL;
+
+	node->num_inputs = 1;
+	node->inputs = malloc(1 * sizeof(struct Node*));
+	node->inputs[0] = par;
+
+	par->num_forward_nodes++;
+	par->forward_nodes = realloc(par->forward_nodes, par->num_forward_nodes * sizeof(struct Node*));
+	par->forward_nodes[par->num_forward_nodes - 1] = node;
+	
+	node->constant = constant;
+	node->value = 0.0;
+	node->op_type = OP_POW_CONST;
+
+}
+
 void free_node(struct Node *node) {
 	if(node == NULL) return;
 	node->num_inputs = 0;
@@ -233,10 +273,14 @@ void compute_gradient(struct Node *node) {
 				node->grad += curr_node->grad;
 				break;
 			}
-			case OP_SUBTRACT : {
-				if(curr_node->inputs[0] == node)
+			case OP_DIFF : {
+				if(curr_node->inputs[0] == node) {
+					if(curr_node->inputs[1] == node) {
+						i++;
+						break;
+					}
 					node->grad += curr_node->grad;
-				else {
+				} else {
 					node->grad -= curr_node->grad;
 				}
 				break;
@@ -251,6 +295,14 @@ void compute_gradient(struct Node *node) {
 			}
 			case OP_RELU : {
 				node->grad += (curr_node->value > 0.0) ? curr_node->grad : 0.0;
+				break;
+			}
+			case OP_EXP : {
+				node->grad += curr_node->grad * exp(node->value);
+				break;
+			}
+			case OP_POW_CONST : {
+				node->grad += curr_node->grad * node->constant * pow(node->value, node->constant - 1);
 				break;
 			}
 		}
@@ -268,7 +320,7 @@ double calculate(struct Node *node) {
 			}
 			break;
 		}
-		case OP_SUBTRACT : {
+		case OP_DIFF : {
 			node->value = calculate(node->inputs[0]) - calculate(node->inputs[1]);
 			break;
 		}
@@ -280,6 +332,13 @@ double calculate(struct Node *node) {
 			double value = calculate(node->inputs[0]);
 			node->value = (value > 0.0) ? value : 0.0;
 			break;	
+		}
+		case OP_EXP : {
+			node->value = exp(calculate(node->inputs[0]));
+			break;
+		}
+		case OP_POW_CONST : {
+			node->value = pow(calculate(node->inputs[0]), node->constant);
 		}
 	}
 	node->visited = 1;
