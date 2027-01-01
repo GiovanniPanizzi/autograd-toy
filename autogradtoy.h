@@ -55,7 +55,7 @@ void init_diff(struct Node *node, struct Node *first_par, struct Node *second_pa
 void init_mul2(struct Node *node, struct Node *first_par, struct Node *second_par);
 void init_relu(struct Node *node, struct Node *par);
 void init_exp(struct Node *node, struct Node *par);
-void init_pow_const(struct Node *node, double constant, struct Node *par);
+void init_pow_const(struct Node *node, struct Node *par, double constant);
 
 /* function used to free node memory */
 void free_node(struct Node *node);
@@ -228,7 +228,7 @@ void init_exp(struct Node *node, struct Node *par) {
 	node->op_type = OP_EXP;
 }
 
-void init_pow_const(struct Node *node, double constant, struct Node *par) {
+void init_pow_const(struct Node *node, struct Node *par, double constant) {
 	node->grad = 0.0;
 	node->visited = 0;
 	node->num_forward_nodes = 0;
@@ -298,11 +298,11 @@ void compute_gradient(struct Node *node) {
 				break;
 			}
 			case OP_EXP : {
-				node->grad += curr_node->grad * exp(node->value);
+				node->grad += curr_node->grad * exp(node->inputs[0]->value);
 				break;
 			}
 			case OP_POW_CONST : {
-				node->grad += curr_node->grad * node->constant * pow(node->value, node->constant - 1);
+				node->grad += curr_node->grad * curr_node->constant * pow(node->value, curr_node->constant - 1.0);
 				break;
 			}
 		}
@@ -339,6 +339,7 @@ double calculate(struct Node *node) {
 		}
 		case OP_POW_CONST : {
 			node->value = pow(calculate(node->inputs[0]), node->constant);
+			break;
 		}
 	}
 	node->visited = 1;
